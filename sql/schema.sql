@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS appointments (
     doc_id INTEGER NOT NULL REFERENCES doctors(id) ON DELETE CASCADE, -- on delete: if a doctor is deleted, delete this row too
     pat_id INTEGER NOT NULL REFERENCES patients(id) ON DELETE CASCADE, -- on delete: if a patient is deleted, delete this row too
 
-    CHECK (time(time_end) > time(time_start))
+    CHECK (time(time_end) > time(time_start)),
     CHECK (checked_out <= checked_in)
 );
 
@@ -55,14 +55,13 @@ CREATE TABLE IF NOT EXISTS records (
 );
 
 CREATE TABLE IF NOT EXISTS bills (
-    record_id INTEGER PRIMARY KEY,
-    file_id INTEGER NOT NULL REFERENCES files(file_id) ON DELETE CASCADE,
+    bill_id INTEGER PRIMARY KEY,
+    record_id INTEGER NOT NULL REFERENCES records(record_id) ON DELETE CASCADE,
     amount INTEGER NOT NULL CHECK (amount > 0),
     paid INTEGER NOT NULL DEFAULT 0 CHECK (paid IN (0, 1))
 );
 
-CREATE TABLE IF NOT EXISTS bill_records (
-    bill_id INTEGER NOT NULL REFERENCES bills(record_id) ON DELETE CASCADE,
-    record_id INTEGER NOT NULL REFERENCES records(record_id) ON DELETE CASCADE,
-    PRIMARY KEY (bill_id, record_id)
+CREATE TABLE IF NOT EXISTS appts_in_records (
+    appt_id INTEGER PRIMARY KEY REFERENCES appointments(appt_id) ON DELETE CASCADE,
+    record_id INTEGER NOT NULL REFERENCES records(record_id) ON DELETE CASCADE
 );
