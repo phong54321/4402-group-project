@@ -1,33 +1,68 @@
 CREATE TABLE IF NOT EXISTS patients (
-    patient_id INTEGER PRIMARY KEY,
-    patient_name TEXT NOT NULL,
-    patient_email TEXT NOT NULL UNIQUE,
-    patient_dob TEXT CHECK (patient_dob IS date(patient_dob)), -- that check is to enforce YYYY-MM-DD format
-    patient_is_male INTEGER NOT NULL
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE,
+    dob TEXT NOT NULL CHECK (dob IS date(dob)), -- that check is to enforce YYYY-MM-DD format
+    is_male INTEGER NOT NULL DEFAULT 0 CHECK (is_male IN (0, 1))
 );
 
 CREATE TABLE IF NOT EXISTS doctors (
-    doctor_id INTEGER PRIMARY KEY,
-    doctor_name TEXT NOT NULL,
-    doctor_email TEXT NOT NULL UNIQUE,
-    doctor_dob TEXT CHECK (doctor_dob IS date(doctor_dob)),
-    doctor_is_male INTEGER NOT NULL,
-    doctor_salary INTEGER NOT NULL
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE,
+    dob TEXT NOT NULL CHECK (dob IS date(dob)),
+    is_male INTEGER NOT NULL DEFAULT 0 CHECK (is_male IN (0, 1)),
+    salary INTEGER NOT NULL CHECK (salary >= 0),
+    dept_name TEXT NOT NULL REFERENCES depts(dept_name),
+    building TEXT NOT NULL,
+    room_number INTEGER NOT NULL CHECK (room_number > 0)
 );
 
 CREATE TABLE IF NOT EXISTS depts (
     dept_name TEXT PRIMARY KEY NOT NULL,
-    dept_building_wing TEXT NOT NULL,
-    dept_budget INTEGER NOT NULL
+    building TEXT NOT NULL,
+    budget INTEGER NOT NULL CHECK (budget >= 0)
 );
 
-CREATE TABLE IF NOT EXISTS treats (
-    doctor_id INTEGER NOT NULL REFERENCES doctors(doctor_id) ON DELETE CASCADE, -- on delete: if a doctor is deleted, delete this row too
-    patient_id INTEGER NOT NULL REFERENCES patients(patient_id) ON DELETE CASCADE, -- on delete: if a patient is deleted, delete this row too
-    PRIMARY KEY (doctor_id, patient_id)
+CREATE TABLE IF NOT EXISTS appointments (
+    appt_id INTEGER PRIMARY KEY,
+    date TEXT NOT NULL CHECK (date IS date(date)),
+    time_start TEXT CHECK (time(time_start) IS NOT NULL),
+    time_end TEXT CHECK (time(time_end) IS NOT NULL),
+    checked_in INTEGER NOT NULL DEFAULT 0 CHECK (checked_in IN (0, 1)),
+    checked_out INTEGER NOT NULL DEFAULT 0 CHECK (checked_out IN (0, 1)),
+    reason_for_visit TEXT NOT NULL,
+    doc_id INTEGER NOT NULL REFERENCES doctors(id) ON DELETE CASCADE, -- on delete: if a doctor is deleted, delete this row too
+    pat_id INTEGER NOT NULL REFERENCES patients(id) ON DELETE CASCADE, -- on delete: if a patient is deleted, delete this row too
+
+    CHECK (time(time_end) > time(time_start))
+    CHECK (checked_out <= checked_in)
 );
 
-CREATE TABLE IF NOT EXISTS in_dept (
-    doctor_id INTEGER PRIMARY KEY REFERENCES doctors(doctor_id) ON DELETE CASCADE,
-    dept_name TEXT NOT NULL REFERENCES depts(dept_name) ON DELETE RESTRICT ON UPDATE CASCADE -- on delete: can't delete a department with doctors in it. on update: if a dept name changes, chagne it here too.
+CREATE TABLE IF NOT EXISTS files (
+    file_id INTEGER PRIMARY KEY,
+    pat_id INTEGER NOT NULL REFERENCES patients(id) ON DELETE CASCADE, -- If a patient is deleted, all their files become lost. So be careful deleting patients
+    title TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS records (
+    record_id INTEGER PRIMARY KEY,
+    file_id INTEGER NOT NULL REFERENCES files(file_id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    date TEXT NOT NULL CHECK (date IS date(date)),
+    time_created TEXT CHECK (time(time_created) IS NOT NULL),
+    summary TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS bills (
+    record_id INTEGER PRIMARY KEY,
+    file_id INTEGER NOT NULL REFERENCES files(file_id) ON DELETE CASCADE,
+    amount INTEGER NOT NULL CHECK (amount > 0),
+    paid INTEGER NOT NULL DEFAULT 0 CHECK (paid IN (0, 1))
+);
+
+CREATE TABLE IF NOT EXISTS bill_records (
+    bill_id INTEGER NOT NULL REFERENCES bills(record_id) ON DELETE CASCADE,
+    record_id INTEGER NOT NULL REFERENCES records(record_id) ON DELETE CASCADE,
+    PRIMARY KEY (bill_id, record_id)
 );
