@@ -4,23 +4,7 @@ from datetime import date
 DEBUG = False
 databaseInitialized = False
 
-class Doctor:
-    doctor_id: int
-    doctor_name: str
-    doctor_email: str
-    doctor_dob: str
-    doctor_is_male: bool
-    doctor_salary: int
-    doctor_dept: str
-    def print(self):
-        print(f"Patient id: {self.doctor_id} Name: {self.doctor_name} Email: {self.doctor_email} Date of birth: {self.doctor_dob} Is Male: {self.doctor_is_male} Salary: {self.doctor_salary} Department: {self.doctor_dept}")
 
-class Dept:
-    dept_name: str
-    dept_building_wing: str
-    dept_budget: int
-    def print(self):
-        print(f"Department name: {self.dept_name} Building Wing: {self.dept_building_wing} Budget: {self.dept_budget}")
 
 def connect():
     conn = sqlite3.connect('database.db')
@@ -164,21 +148,7 @@ def updateDoctor(doctor: Doctor):
     finally:
         conn.close()
 
-def deletePatient(patientID : int) :
 
-    conn = connect()
-    try:
-        cursor = conn.execute(
-            """
-            DELETE FROM patients WHERE patient_id = ?
-            """,
-            (patientID,),
-        )
-        conn.commit()
-    except sqlite3.Error as e:
-        print(f"SQLite error: {e}")
-    finally:
-        conn.close()
 
 def deleteDoctor(doctorID : int) :
     conn = connect()
@@ -497,31 +467,6 @@ def listofDepartments() -> list[Dept]:
             dept.dept_budget = row[2]
             departments.append(dept)
         return departments
-    except sqlite3.Error as e:
-        print(f"SQLite error: {e}")
-        raise e
-    finally:
-        conn.close()
-
-def listOfPatients() -> list[Patient]:
-    conn = connect()
-    try:
-        cursor = conn.execute(
-            """
-            SELECT patient_id, patient_name, patient_email, patient_dob, patient_is_male FROM patients
-            """
-        )
-        rows = cursor.fetchall()
-        patients = []
-        for row in rows:
-            patient = Patient()
-            patient.patient_id = row[0]
-            patient.patient_name = row[1]
-            patient.patient_email = row[2]
-            patient.patient_dob = row[3]
-            patient.patient_is_male = row[4]
-            patients.append(patient)
-        return patients
     except sqlite3.Error as e:
         print(f"SQLite error: {e}")
         raise e

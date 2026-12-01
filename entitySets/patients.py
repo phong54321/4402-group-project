@@ -1,4 +1,6 @@
 # Handles Patients
+from database import connect
+
 class Patient:
     patient_id: int
     patient_name: str
@@ -84,6 +86,21 @@ def updatePatient(patient: Patient) -> Patient:
     finally:
         conn.close()
 
+def deletePatient(patientID : int) :
+
+    conn = connect()
+    try:
+        cursor = conn.execute(
+            """
+            DELETE FROM patients WHERE patient_id = ?
+            """,
+            (patientID,),
+        )
+        conn.commit()
+    except sqlite3.Error as e:
+        print(f"SQLite error: {e}")
+    finally:
+        conn.close()
 
 def grabPatient(patientID : int) -> Patient:
     conn = connect()
@@ -118,6 +135,31 @@ def patientExists(patientID : int) -> bool:
             """SELECT 1 FROM patients WHERE patient_id = ? LIMIT 1""", (patientID,),
         )
         return (cursor.fetchone() is not None)
+    except sqlite3.Error as e:
+        print(f"SQLite error: {e}")
+        raise e
+    finally:
+        conn.close()
+
+def listOfPatients() -> list[Patient]:
+    conn = connect()
+    try:
+        cursor = conn.execute(
+            """
+            SELECT patient_id, patient_name, patient_email, patient_dob, patient_is_male FROM patients
+            """
+        )
+        rows = cursor.fetchall()
+        patients = []
+        for row in rows:
+            patient = Patient()
+            patient.patient_id = row[0]
+            patient.patient_name = row[1]
+            patient.patient_email = row[2]
+            patient.patient_dob = row[3]
+            patient.patient_is_male = row[4]
+            patients.append(patient)
+        return patients
     except sqlite3.Error as e:
         print(f"SQLite error: {e}")
         raise e

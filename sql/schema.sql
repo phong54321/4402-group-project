@@ -14,14 +14,27 @@ CREATE TABLE IF NOT EXISTS doctors (
     is_male INTEGER NOT NULL DEFAULT 0 CHECK (is_male IN (0, 1)),
     salary INTEGER NOT NULL CHECK (salary >= 0),
     dept_name TEXT NOT NULL REFERENCES depts(dept_name),
-    building TEXT NOT NULL,
-    room_number INTEGER NOT NULL CHECK (room_number > 0)
+    building_wing TEXT NOT NULL,
+    room_number INTEGER NOT NULL,
+
+    FOREIGN KEY (building_wing, room_number) REFERENCES rooms(wing_name, room_number)
 );
 
 CREATE TABLE IF NOT EXISTS depts (
     dept_name TEXT PRIMARY KEY NOT NULL,
-    building TEXT NOT NULL,
+    building_wing TEXT NOT NULL REFERENCES building_wings(wing_name),
     budget INTEGER NOT NULL CHECK (budget >= 0)
+);
+
+CREATE TABLE IF NOT EXISTS building_wings (
+    wing_name TEXT PRIMARY KEY NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS rooms (
+    wing_name TEXT NOT NULL REFERENCES building_wings(wing_name) ON DELETE CASCADE,
+    room_number INTEGER NOT NULL CHECK (room_number > 0),
+
+    PRIMARY KEY (wing_name, room_number)
 );
 
 CREATE TABLE IF NOT EXISTS appointments (
